@@ -35,12 +35,12 @@ def build(path,cut,projects,aliases):
     items={}; vendors={}; flags=[]; audit=[]; seen=set(); txnids=set(); observed=defaultdict(set); receipts=defaultdict(float); expiry=defaultdict(list)
     for r in rows('Vendor Master'):
         c=str(r[0]); assert c not in vendors,f'Duplicate vendor {c}'
-        vendors[c]={'name':str(r[1]),'days':int(r[6]),'min':number(r[8] or 0)}
+        vendors[c]={'name':str(r[1]),'days':int(r[6]),'min':number(r[8] or 0),'city':r[2] or None,'payment_terms':r[7] or None}
         assert vendors[c]['days']>=0 and vendors[c]['min']>=0
     for r in rows('Item Master'):
         c=str(r[0]); assert c not in items,f'Duplicate item {c}'
         assert r[3] in UNITS and r[7] in vendors,f'Invalid unit or vendor for {c}'
-        items[c]={'code':c,'name':str(r[1]),'unit':r[3],'density':number(r[4]) if r[4] else None,'reorder':number(r[5]),'usual':number(r[6]),'vendor':r[7],'rate':number(r[10]),'opening':0,'receipts':0,'issues':0,'returns':0,'adjustment':0,'book':0,'held':0,'discrepancy':False,'chemical':norm(r[2]) in ('solvent','reagent','catalyst','starting material'),'note':''}
+        items[c]={'code':c,'name':str(r[1]),'category':r[2] or None,'storage_class':r[8] or None,'shelf_life_months':number(r[9]) if r[9] else None,'unit':r[3],'density':number(r[4]) if r[4] else None,'reorder':number(r[5]),'usual':number(r[6]),'vendor':r[7],'rate':number(r[10]),'opening':0,'receipts':0,'issues':0,'returns':0,'adjustment':0,'book':0,'held':0,'discrepancy':False,'chemical':norm(r[2]) in ('solvent','reagent','catalyst','starting material'),'note':''}
         assert all(items[c][k]>=0 for k in ('reorder','usual','rate')) and (items[c]['density'] is None or items[c]['density']>0)
         observed[norm(r[1])].add(c)
     ledger=rows('Stock Ledger')
@@ -51,11 +51,21 @@ def build(path,cut,projects,aliases):
     def mark(i,msg):
         if i: i['discrepancy']=True;i['note']='; '.join(dict.fromkeys(filter(None,[i['note'],msg])))
     def event(r,reason): flags.append({'source':str(r[0]),'reason':reason})
+    payloads=defaultdict(set)
+    for r in ledger:
+        try:
+            if date(r[1])<=cut: payloads[r[0]].add(tuple(str(x) for x in r[:11]))
+        except ValueError: pass
+    conflicts={k for k,v in payloads.items() if len(v)>1}
     for r in ledger:
         tid,d,t,c,name,q,u,lot,exp,project,ref,*_=r
         c0=c; i=None; v=None; issues=[]; included=False
         try:
             if date(d)>cut: raise ValueError('After cutoff')
+            if tid in conflicts:
+                i=items.get(c) or (items.get(next(iter(observed[norm(name)]))) if len(observed[norm(name)])==1 else None)
+                mark(i,'Conflicting transaction ID; quarantine all versions')
+                raise ValueError('Conflicting transaction ID; excluded pending reconciliation')
             if tid in txnids: raise ValueError('Duplicate transaction ID; excluded')
             txnids.add(tid)
             if not c:
@@ -88,7 +98,7 @@ def build(path,cut,projects,aliases):
             if i and str(ex) not in ('After cutoff','Duplicate receipt excluded','Duplicate transaction ID; excluded'): mark(i,str(ex))
         for x in issues: event(r,x)
         audit.append([tid,str(d),t,c0,name,q,u,c,v,i['unit'] if i else None,lot,str(exp or ''),project,ref,included,'; '.join(issues)])
-    orders=[]; seen_po=set()
+    orders=[]; po_history=[]; seen_po=set()
     by_vendor={norm(v['name']):c for c,v in vendors.items()}
     for r in rows('PO Register'):
         po,d,vendor,c,name,q,u,rate,eta,received,status,ref,*_=r
@@ -100,10 +110,11 @@ def build(path,cut,projects,aliases):
             if not 0<=received_qty<=qty: raise ValueError('Invalid received quantity')
             if abs(receipts.get(k,0)-received_qty)>max(.1,qty*.005):
                 event(r,'PO/ledger receipt discrepancy');mark(i,'Verify PO/receipt quantity')
+            po_history.append({'id':str(po),'code':c,'vendor':by_vendor.get(norm(vendor)), 'date':date(d).isoformat(),'expected':date(eta).isoformat(),'qty':qty,'received':received_qty,'rate':number(rate)*number(q)/qty,'status':str(status),'reference':str(ref or '')})
             if norm(status) in ('closed','cancelled','canceled'): continue
             if norm(status) not in ('open','partially received','ordered'): raise ValueError('Unknown PO status')
             pending=qty-received_qty
-            if pending>0: orders.append({'id':f'{po}:{c}','external_ref':str(po),'code':c,'qty':qty,'remaining':pending,'rate':number(rate)*number(q)/qty,'vendor':by_vendor[norm(vendor)],'date':date(eta).isoformat(),'status':'Ordered'})
+            if pending>0: orders.append({'id':f'{po}:{c}','external_ref':str(po),'code':c,'qty':qty,'remaining':pending,'rate':number(rate)*number(q)/qty,'vendor':by_vendor[norm(vendor)],'date':date(eta).isoformat(),'original_date':date(eta).isoformat(),'status':'Ordered'})
         except (ValueError,TypeError,KeyError,ZeroDivisionError) as ex: event(r,str(ex)); mark(items.get(c),'Verify purchase register')
     for c,i in items.items():
         if i['book']<-.0001: mark(i,'Negative recorded stock')
@@ -120,7 +131,8 @@ def build(path,cut,projects,aliases):
         return out
     def raw_quotes(): return [{'id':str(r[0]),'source':str(r[1]),'text':str(r[2])} for r in rows('Vendor Quotes')]
     summary=Counter(x['reason'] for x in flags)
-    state={'asOf':cut.isoformat(),'clock_mode':'assessment','timezone':'Asia/Kolkata','projects':projects,'items':list(items.values()),'vendors':vendors,'requests':[],'orders':orders,'quotes':[],'sources':{'requests':raw_requests(),'quotes':raw_quotes()},'log':[],'checks':'Import review (see private transaction audit):\n'+'\n'.join(f'{v}: {k}' for k,v in summary.items())}
+    headers=['txn_id','date','type','original_code','name','qty','unit','resolved_code','normalized_qty','stock_unit','lot','expiry','project','ref','included','flags']
+    state={'ledger_history':[dict(zip(headers,r)) for r in audit],'data_exceptions':flags,'po_history':po_history,'asOf':cut.isoformat(),'clock_mode':'assessment','timezone':'Asia/Kolkata','projects':projects,'items':list(items.values()),'vendors':vendors,'requests':[],'orders':orders,'quotes':[],'sources':{'requests':raw_requests(),'quotes':raw_quotes()},'log':[],'checks':'Import review (see private transaction audit):\n'+'\n'.join(f'{v}: {k}' for k,v in summary.items())}
     wb.close();return state,audit,flags
 
 def main():

@@ -10,3 +10,8 @@ __pycache__/
 *.pyc
 *Private*Seed*
 *Integration_Manifest*
+
+qa/fixture.json
+qa/results.json
+qa/import_results.json
+qa/*.log
