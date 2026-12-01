@@ -18,3 +18,76 @@
 .bi-row progress { display: block; width: min(100%, 32rem); height: .45rem; margin-top: .35rem; accent-color: #24734c; }
 .bi-row ul { padding-left: 1.4rem; }
 .bi-panel > button { margin-top: .75rem; }
+
+/* Shared operations workspace */
+:root {
+  --ink: #202e38;
+  --accent: #165a55;
+  --line: #d9e0e1;
+  --rail: #1c333a;
+  --muted: #52646c;
+  color: var(--ink);
+  background: #f3f5f5;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+header { min-height: 64px; padding: 10px clamp(16px, 2vw, 34px); background: #fbfcfc; border-color: var(--line); }
+.brand strong { letter-spacing: -.035em; font-size: 18px; }
+.mark { display:grid; place-items:center; width:38px; height:38px; padding:0; border-radius:9px; background:var(--rail); }
+.brand small, small, .pageintro p, .stat span, footer { color:var(--muted); }
+.skip-link { position:absolute; left:12px; top:-100px; z-index:10; background:white; padding:8px; }
+.skip-link:focus { top:8px; }
+.shell { grid-template-columns:204px minmax(0,1fr); }
+.sidebar { background:var(--rail); border:0; padding:16px 10px; top:64px; height:calc(100dvh - 64px); min-height:0; }
+.sidebar-toggle { background:transparent; color:#c4d6d7; }
+.sidebar-toggle:hover,.sidebar nav button:hover { background:#304b51; color:white; }
+.sidebar nav button { background:transparent; color:#d6e1e1; padding:9px 12px; }
+.sidebar nav button.active { background:#d9ede7; color:#143e39; }
+.navgroup { color:#aac0c2; text-transform:uppercase; letter-spacing:.1em; margin-top:22px; }
+.mobile-pages { display:none; }
+.workspace { max-width:1440px; padding:20px clamp(16px, 3vw, 48px) 40px; margin:0 auto; }
+.assessment-banner { background:transparent; border:0; margin:0 0 6px; padding:0; color:var(--muted); }
+.workspacebar { border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:20px; }
+.workspacebar input { margin-left:auto; }
+h1,.overview-page h1,.pageintro h1 { font-size:clamp(24px, 2.5vw, 36px); letter-spacing:-.04em; color:#162d34; }
+h2,.panel h2,.overview-summary h2 { font-size:18px; letter-spacing:-.025em; color:#223c43; }
+.panel,.stat,.metric,.login { border-radius:10px; background:white; }
+.panel { padding:clamp(14px,1.5vw,22px); }
+.overview-page { gap:20px; }
+.overview-page .panel { margin:0; }
+.priority-decisions { border-left:4px solid #ab641e; }
+.priority-decisions .sectionhead { margin-bottom:10px; }
+.decision-row strong { font-size:16px; }
+.decision-row small { color:var(--muted); max-width:75ch; }
+.priority-decisions > .decision-row button { background:var(--accent); border-color:var(--accent); color:white; }
+.other-decisions { border-top:1px solid var(--line); max-width:none; }
+.other-decisions summary { padding:9px 0 3px; }
+.toolbar:empty { display:none; }
+.metric { border-top:3px solid #9cbab4; }
+.overview-metrics .metric { padding:12px 15px; }
+.metric strong,.stat strong { color:#173e40; font-variant-numeric:tabular-nums; }
+.bi-panel .toolbar,.subnav { border-bottom:1px solid var(--line); padding-bottom:10px; }
+.bi-row { max-width:none; }
+.bi-row summary { padding:4px 0; }
+th { background:#edf2f2; color:#374c54; }
+td { font-size:13px; }
+button:focus-visible,summary:focus-visible,a:focus-visible,select:focus-visible { outline:3px solid #3b8e84; outline-offset:2px; }
+@media (max-width: 900px) and (min-width: 701px) {
+  .shell { grid-template-columns:174px minmax(0,1fr); }
+  .decision-row { grid-template-columns:minmax(0,1fr) auto; }
+  .decision-row button { grid-column:1/-1; justify-self:start; }
+}
+@media (max-width:700px) {
+  header { position:static; padding:10px 12px; flex-wrap:wrap; }
+  .role-controls { justify-content:flex-start; }
+  .sidebar { position:static; height:auto; padding:8px 12px; }
+  .sidebar nav,.sidebar-toggle { display:none; }
+  .mobile-pages { display:flex; align-items:center; gap:12px; color:white; }
+  .mobile-pages select { flex:1; background:white; color:var(--ink); min-height:40px; }
+  .workspace { padding:12px; }
+  .workspacebar input { order:3; }
+  .assessment-banner { font-size:11px; }
+  .overview-page { gap:15px; }
+  .overview-metrics .metric { padding:11px; }
+  .decision-row button,.bi-panel button { min-height:40px; }
+  .subnav { max-width:100%; }
+}

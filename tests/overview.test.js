@@ -76,3 +76,24 @@ test('A confirmed project shortage outranks late orders and opens the matching A
   await t.click('insight_ai','quotes');
   assert.match(t.html(), /<option value="quotes" selected>/);
 });
+
+test('Decisions precede metrics and supporting analysis in reading order', () => {
+  const html = harness().html();
+  assert.ok(html.indexOf('Needs attention first') < html.indexOf('Business measures'));
+  assert.ok(html.indexOf('Business measures') < html.indexOf('aria-label="Business analysis"'));
+  assert.match(html, /more decision groups/);
+});
+
+test('Desktop and mobile navigation offer the same destinations for each role', async () => {
+  for (const role of ['manager','reviewer','scientist','stores','purchasing']) {
+    const t = harness(role);
+    const nav = t.html().match(/<nav aria-label="Main navigation">([\s\S]+?)<\/nav>/)[1];
+    const routes = [...nav.matchAll(/data-id="([^"]+)"/g)].map(match=>match[1]);
+    const mobile = t.html().match(/id="mobilePage"[^>]*>([\s\S]+?)<\/select>/)[1];
+    assert.deepEqual([...mobile.matchAll(/value="([^"]+)"/g)].map(match=>match[1]),routes);
+    for (const route of routes) {
+      await t.click('nav',route);
+      assert.match(t.html(), /<section id="content">[\s\S]*?<h1>/);
+    }
+  }
+});
