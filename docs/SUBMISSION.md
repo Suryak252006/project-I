@@ -1,7 +1,7 @@
 # Submission and walkthrough checklist
 
 ## Submission materials
-- Application: https://labstock-os.vercel.app (private data behind app login; evaluator must receive authorized access).
+- Application: https://labstock-os.vercel.app (no-login synthetic demo); https://labstock-os.vercel.app/?workspace=private (actual assessment data, authorized account required).
 - One-page README: ../README.md. Level 5: ROADMAP.md.
 - Private data issues: Data Exceptions page and separately supplied report; original source unchanged.
 - Exact runtime prompts: ../lib/legacy-prompts.js (reviewed assessment replay), ../lib/extraction.js (live v4). These are actual source prompts; not an invented conversation transcript. Save the actual project chat export privately if requested.
