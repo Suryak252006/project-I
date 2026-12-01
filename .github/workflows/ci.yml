@@ -1,0 +1,53 @@
+name: LabStock CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build and test
+        run: npm run build
+      - name: Verify synthetic HTTP workflows
+        run: |
+          set -euo pipefail
+          node qa/demo-server.mjs > /tmp/labstock-qa.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3100/ >/dev/null
+          node qa/http-flow.mjs
+      - name: Reject private data and credentials in tracked files
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import PurePosixPath
+          paths = subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          for raw in paths:
+              if not raw: continue
+              p=PurePosixPath(raw)
+              assert not any(x in ('private','node_modules','.vercel','__pycache__') for x in p.parts),raw
+              assert p.suffix.lower() not in ('.xlsx','.csv','.pyc','.zip'),raw
+              assert not (p.name.startswith('.env') and p.name!='.env.example'),raw
+              assert p.name not in ('seed.sql','fixture.json','workspace.json','results.json','import_results.json'),raw
+          PY
