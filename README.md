@@ -2,7 +2,7 @@
 
 **Assessment submission | Snapshot: 1 December 2026**
 
-**Open:** use the private, expiring evaluator link provided separately. It opens the actual assessment dashboard directly, with read-only access and reviewed AI replay; no email/password entry. Staff use https://labstock-os.vercel.app/admin.html. The bare URL cannot disclose confidential data without an authorized session. Do not publish the evaluator link.
+**Open:** use the private, expiring evaluator link provided separately. It opens the actual assessment dashboard directly, with read-only access and reviewed AI replay; no email/password entry. Authorized Managers can open a separate short-lived private Manager link with all five roles and normal Supabase Auth session. Staff password sign-in remains at https://labstock-os.vercel.app/admin.html. The bare URL cannot disclose confidential data without an authorized session. Do not publish the evaluator link.
 
 **What it does:** Reconciles every master item's book balance, shows book and usable reorder exceptions, proposes vendor-grouped POs considering outstanding supply, structures messages and compares quotes with human review, and manages the request → stock check → approval → issue or procurement → receipt workflow with an audit trail. The Level 5 [one-page roadmap](docs/ROADMAP.md) describes the next three months.
 
