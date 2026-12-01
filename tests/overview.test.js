@@ -9,7 +9,13 @@ function harness(role='manager',data=state,recommendations=recs){const nodes=new
   c.clearTimeout = () => {};
   await vm.runInContext("api=async()=>nextFixture;change({type:'receive'})",c);
 };
-return {html,click,savedWorkspace};}
+const extractBatch = async lines => {
+  c.batch = {key:'test-run',output:{lines},prompt:'Test prompt'};
+  c.setTimeout = () => 0;
+  c.clearTimeout = () => {};
+  await vm.runInContext("api=async()=>batch;runExtract({assessment:true})",c);
+};
+return {html,click,savedWorkspace,extractBatch};}
 const metricCount=h=>(h.match(/class="metric" data-action="(?:overview_scope|nav)"/g)||[]).length;
 test('Overview restores exactly six metrics, safety remains critical with zero confirmed shortages',()=>{const h=harness().html();assert.equal(metricCount(h),6);assert.match(h,/Projects at material risk<\/span><strong>0<\/strong>/);assert.match(h,/1 potential shortages/);for(const title of ["Projects at material risk","Proposed purchase exposure","Eligible inventory estimate","Estimated expiry exposure","Overdue POs","Requests awaiting action"]){assert.equal(h.split(title).length-1,1,title+" appears once");}assert.match(h,/Check held or expired stock/);assert.match(h,/pill danger">Critical/);assert.match(h,/1 vendor minimum exceptions/);assert.doesNotMatch(h,/Proposed spend by vendor|Inventory health|Inbound supply deadlines|Material request deadlines|sort-header/);});
 test('Material and active scopes filter records and clear correctly',async()=>{const t=harness();await t.click('overview_scope','material');assert.match(t.html(),/REQ-POTENTIAL/);assert.doesNotMatch(t.html(),/REQ-NORMAL/);await t.click('clear_scope');assert.match(t.html(),/REQ-NORMAL/);await t.click('nav','Today');await t.click('overview_scope','active');assert.match(t.html(),/REQ-NORMAL/);assert.match(t.html(),/REQ-POTENTIAL/);});
@@ -95,5 +101,32 @@ test('Desktop and mobile navigation offer the same destinations for each role', 
       await t.click('nav',route);
       assert.match(t.html(), /<section id="content">[\s\S]*?<h1>/);
     }
+  }
+});
+
+test('Request review prioritizes missing information and keeps the original wording escaped', async () => {
+  const t=harness('stores');
+  await t.click('nav','AI extraction');
+  const clear={source_id:'TEST-A',item_code:'A',quantity:1,stock_unit:'box',project:'P',needed_by:'2026-12-10',action:'request',review:[],original:'<sample>'};
+  await t.extractBatch([clear,{...clear,source_id:'TEST-B',quantity:null}]);
+  assert.match(t.html(),/Extracted lines: 2 · Sources: 2 · Needs checking: 1/);
+  assert.match(t.html(),/Send batch to request review/);
+  assert.match(t.html(),/Confirm the quantity/);
+  assert.match(t.html(),/&lt;sample&gt;/);
+  await t.click('entry_filter','flagged');
+  assert.doesNotMatch(t.html(),/TEST-A/);
+  assert.match(t.html(),/TEST-B/);
+});
+
+test('Quote review shows price basis and reserves saving for Purchasing', async () => {
+  const line={source_id:'Q-demo',item_code:'A',vendor_code:'V',quoted_price:118,price_basis:'stock_unit',stock_unit:'box',ex_gst:100,inc_gst:118,review:[],original:'Example'};
+  for(const role of ['purchasing','reviewer']){
+    const t=harness(role);
+    if(role==='reviewer')await t.click('insight_ai','quotes');
+    else await t.click('nav','AI extraction');
+    await t.extractBatch([line]);
+    assert.match(t.html(),/₹100 \/ box ex-GST/);
+    assert.match(t.html(),/₹118 \/ box/);
+    assert.equal(t.html().includes('data-action="save_quotes"'),role==='purchasing');
   }
 });
