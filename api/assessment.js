@@ -25,7 +25,7 @@ export default async function handler(req,res){res.setHeader('Cache-Control','no
  const b=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!b||JSON.stringify(b).length>350000)return res.status(413).json({error:'Session limit reached. Reset session to continue.'});
  const {state,command:c}=b;if(!validState(state)||!c||typeof c.type!=='string')throw Error('Invalid or full assessment session; reset session');
  if(c.type==='view'){
-   if(!state.data.source_audit){
+   if(c.include_sources===true && !state.data.source_audit){
      const baseline=await load(workspace);
      if(baseline.data.source_audit){state.data.source_audit=baseline.data.source_audit;state.data.po_history=baseline.data.po_history;}
    }
