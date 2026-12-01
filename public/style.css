@@ -146,3 +146,6 @@ button:focus-visible,summary:focus-visible,a:focus-visible,select:focus-visible 
   .topic-boxes .topic-box { padding:9px 5px; }
   .topic-box span { font-size:12px; }
 }
+
+dialog:has(.tablewrap) { max-width:min(900px,96vw); }
+dialog .tablewrap { margin-bottom:14px; max-height:60vh; }

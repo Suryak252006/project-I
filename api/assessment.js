@@ -13,12 +13,24 @@ async function reviewed(kind){if(!['requests','quotes'].includes(kind))throw Err
 function validState(state){const d=state?.data;return Number.isSafeInteger(state?.revision)&&state.revision>=0&&state.revision<=1000&&d?.asOf==='2026-12-01'&&Array.isArray(d.items)&&d.items.length<=200&&Array.isArray(d.requests)&&d.requests.length<=250&&Array.isArray(d.orders)&&d.orders.length<=250&&Array.isArray(d.log)&&d.log.length<=500&&d.vendors&&typeof d.vendors==='object'&&!Array.isArray(d.vendors)}
 export default async function handler(req,res){res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');try{
  const role=req.headers?.['x-workspace-role']||'manager';if(!roles.includes(role))return res.status(403).json({error:'Unknown assessment role'});
+ if(req.method==='GET' && req.query?.material!==undefined){
+   const code=String(req.query.material);
+   if(!/^(?:[A-Z]{2,6}-[0-9]{3}|unmatched)$/.test(code))return res.status(400).json({error:'Invalid material code'});
+   const evidence=await load('ledger-evidence-'+code.toLowerCase());
+   return res.status(200).json({rows:evidence.data.rows});
+ }
  if(req.method==='GET'){const row=await load(workspace);return res.status(200).json(payload({revision:0,data:row.data},role))}
  if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
  if(req.headers?.['sec-fetch-site']==='cross-site'||req.headers?.origin&&new URL(req.headers.origin).host!==req.headers.host)return res.status(403).json({error:'Cross-site request blocked'});
  const b=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!b||JSON.stringify(b).length>350000)return res.status(413).json({error:'Session limit reached. Reset session to continue.'});
  const {state,command:c}=b;if(!validState(state)||!c||typeof c.type!=='string')throw Error('Invalid or full assessment session; reset session');
- if(c.type==='view')return res.status(200).json(payload(state,role));
+ if(c.type==='view'){
+   if(!state.data.source_audit){
+     const baseline=await load(workspace);
+     if(baseline.data.source_audit){state.data.source_audit=baseline.data.source_audit;state.data.po_history=baseline.data.po_history;}
+   }
+   return res.status(200).json(payload(state,role));
+ }
  if(c.type==='extract'){if(c.assessment!==true)return res.status(403).json({error:'Live AI is available only in the staff workspace; replay the original assessment batches here.'});if(role==='scientist'||role==='stores'&&c.kind!=='requests'||role==='purchasing'&&c.kind!=='quotes')return res.status(403).json({error:'Choose the appropriate role'});return res.status(200).json(await reviewed(c.kind))}
  if(!allowed.has(c.type))throw Error('Action unavailable in this assessment session');
  if(c.revision!==state.revision)return res.status(409).json({error:'Refresh the session before retrying'});

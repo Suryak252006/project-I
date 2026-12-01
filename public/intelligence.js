@@ -26,3 +26,28 @@ export function overview(s,recommendations=[]){const d=readiness(s),pos=Object.v
 const numeric=x=>Number(String(x).replace(/,/g,''));
 export function quoteScenario(s,code,quantity,grade='',needed='',location=''){const q=Number(quantity);if(!Number.isFinite(q)||q<=0)return [];return (s.quote_lines||[]).filter(l=>l.item_code===code).map(l=>{const vendor=s.vendors[l.vendor_code],pack=n(l.pack_quantity),buy=pack>0?Math.ceil(q/pack-1e-9)*pack:null,ex=buy!==null&&l.ex_gst!=null?buy*n(l.ex_gst):null,inc=buy!==null&&l.inc_gst!=null?buy*n(l.inc_gst):null;const warnings=[];if(buy===null)warnings.push('Pack not confirmed');if(ex===null||inc===null)warnings.push('Price / tax unconfirmed');if(!grade||!l.grade||l.grade.toLowerCase()!==grade.toLowerCase())warnings.push(!grade?'Specify required grade':'Grade match not confirmed');if(ex!==null&&vendor&&ex<vendor.min)warnings.push('Vendor minimum not met on this line');let freight=null;const ft=String(l.freight||''),loc=String(location).trim().toLowerCase();const threshold=ft.match(/Free above ₹([\d,]+); otherwise ₹([\d,]+)/i);if(threshold&&ex!==null)freight=ex>numeric(threshold[1])?0:numeric(threshold[2]);else if(/₹2,500\/trip to Bengaluru/i.test(ft)&&loc==='bengaluru')freight=2500;else if(/Free next-day delivery above ₹2,000 in Bengaluru/i.test(ft)&&loc==='bengaluru'&&inc!==null&&inc>2000)freight=0;if(freight===null)warnings.push('Freight unconfirmed');else if(freight>0)warnings.push('Freight tax treatment unconfirmed');let delivery=null;if(/next-day if eligible/i.test(l.lead_time||'')&&freight===0&&loc==='bengaluru'){let date=new Date(s.asOf+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+1);delivery=date.toISOString().slice(0,10);}if(!delivery)warnings.push('Arrival not confirmed; dispatch/working days are not firm arrival');if(needed&&delivery&&delivery>needed)warnings.push('Estimated arrival misses deadline');if(!l.validity)warnings.push('Quote validity unconfirmed');else{const t=Date.parse(l.validity);if(!Number.isFinite(t)||t<Date.parse(s.asOf))warnings.push('Quote expired or validity unconfirmed');}return {line:l,vendor,buy,ex,inc,freight,total:inc!==null&&freight!==null?inc+freight:null,excess:buy===null?null:buy-q,delivery,warnings,feasible:warnings.length===0};});}
 
+
+export function purchasingHistory(s) {
+ const months=new Map();
+ function add(date, qty, rate) {
+   if (!valid(date) || date>s.asOf || !(qty>0) || rate==null || !Number.isFinite(Number(rate))) return;
+   const month=date.slice(0,7), point=months.get(month)||{month,value:0,lines:0};
+   point.value+=qty*rate;point.lines++;months.set(month,point);
+ }
+ for(const line of s.po_history||[]) add(line.date,line.qty,line.rate);
+ for(const order of s.orders||[]) if(order.placed_on) add(order.placed_on,order.qty,order.rate);
+ return [...months.values()].sort((a,b)=>a.month.localeCompare(b.month));
+}
+export function supplierService(s) {
+ const vendors=new Map();
+ for (const order of s.orders||[]) {
+   const late=order.status==='Ordered'&&order.remaining>0&&valid(order.date)&&order.date<s.asOf;
+   const measured=order.status==='Received'&&valid(order.completed_on)&&valid(order.first_promised_date);
+   if(!late&&!measured)continue;
+   const row=vendors.get(order.vendor)||{vendor:order.vendor,late:0,daysLate:0,completed:0,onTime:0};
+   if(late){row.late++;row.daysLate+=(Date.parse(s.asOf)-Date.parse(order.date))/86400000;}
+   if(measured){row.completed++;if(order.completed_on<=order.first_promised_date)row.onTime++;}
+   vendors.set(order.vendor,row);
+ }
+ return [...vendors.values()].sort((a,b)=>b.daysLate-a.daysLate||b.completed-a.completed);
+}
