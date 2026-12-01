@@ -3,7 +3,13 @@ const script=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8')
 const item=(code,name,extra={})=>({code,name,unit:'box',book:10,held:0,reorder:2,usual:10,rate:100,vendor:'V',chemical:false,...extra});
 const state={asOf:'2026-12-01',projects:['P'],items:[item('A','Potential material',{book:1}),item('B','Safety material',{held:5,expiry_estimate_qty:5}),item('C','Disputed material',{discrepancy:true}),item('D','Normal material')],vendors:{V:{name:'Test vendor',min:1000,days:3}},requests:[{id:'REQ-POTENTIAL',code:'A',project:'P',qty:6,date:'2026-12-02',status:'Review'},{id:'REQ-NORMAL',code:'D',project:'P',qty:1,date:'2026-12-02',status:'Pending'}],orders:[{id:'PO-OVERDUE',code:'A',vendor:'V',qty:4,remaining:4,rate:100,date:'2026-11-30',status:'Ordered'},{id:'PO-FUTURE',code:'D',vendor:'V',qty:4,remaining:4,rate:100,date:'2026-12-03',status:'Ordered'}],quote_lines:[],quotes:[],log:[]};
 const recs=[{code:'A',vendor:'V',qty:3,rate:100,pack_check:true},{code:'D',vendor:'V',qty:0,rate:100}];
-function harness(role='manager',data=state,recommendations=recs){const nodes=new Map(),events={},el=()=>({innerHTML:'',textContent:'',addEventListener(){}}),document={querySelector:k=>{if(!nodes.has(k))nodes.set(k,el());return nodes.get(k)},addEventListener(k,v){events[k]=v}};const c=vm.createContext({document,...intelligence,fixture:{data:structuredClone(data),actor:{id:role,name:'QA',role},revision:0,recommendations}});vm.runInContext(script,c);vm.runInContext('w=fixture;render()',c);const html=()=>nodes.get('#app').innerHTML;const click=async(action,id='')=>events.click({target:{closest:k=>k==='[data-action]'?{dataset:{action,id}}:null}});return {html,click};}
+function harness(role='manager',data=state,recommendations=recs){const nodes=new Map(),events={},el=()=>({innerHTML:'',textContent:'',addEventListener(){}}),document={querySelector:k=>{if(!nodes.has(k))nodes.set(k,el());return nodes.get(k)},addEventListener(k,v){events[k]=v}};const c=vm.createContext({document,...intelligence,fixture:{data:structuredClone(data),actor:{id:role,name:'QA',role},revision:0,recommendations}});vm.runInContext(script,c);vm.runInContext('w=fixture;render()',c);const html=()=>nodes.get('#app').innerHTML;const click=async(action,id='')=>events.click({target:{closest:k=>k==='[data-action]'?{dataset:{action,id}}:null}});const savedWorkspace = async next => {
+  c.nextFixture = {...c.fixture,data:structuredClone(next),revision:c.fixture.revision+1};
+  c.setTimeout = () => 0;
+  c.clearTimeout = () => {};
+  await vm.runInContext("api=async()=>nextFixture;change({type:'receive'})",c);
+};
+return {html,click,savedWorkspace};}
 const metricCount=h=>(h.match(/class="metric" data-action="(?:overview_scope|nav)"/g)||[]).length;
 test('Overview restores exactly six metrics, safety remains critical with zero confirmed shortages',()=>{const h=harness().html();assert.equal(metricCount(h),6);assert.match(h,/Projects at material risk<\/span><strong>0<\/strong>/);assert.match(h,/1 potential shortages/);for(const title of ["Projects at material risk","Proposed purchase exposure","Eligible inventory estimate","Estimated expiry exposure","Overdue POs","Requests awaiting action"]){assert.equal(h.split(title).length-1,1,title+" appears once");}assert.match(h,/Check held or expired stock/);assert.match(h,/pill danger">Critical/);assert.match(h,/1 vendor minimum exceptions/);assert.doesNotMatch(h,/Proposed spend by vendor|Inventory health|Inbound supply deadlines|Material request deadlines|sort-header/);});
 test('Material and active scopes filter records and clear correctly',async()=>{const t=harness();await t.click('overview_scope','material');assert.match(t.html(),/REQ-POTENTIAL/);assert.doesNotMatch(t.html(),/REQ-NORMAL/);await t.click('clear_scope');assert.match(t.html(),/REQ-NORMAL/);await t.click('nav','Today');await t.click('overview_scope','active');assert.match(t.html(),/REQ-NORMAL/);assert.match(t.html(),/REQ-POTENTIAL/);});
@@ -31,6 +37,8 @@ test('Role queues open the matching requests and preserve the clear filter actio
 
 test('Business analysis links summary measures to the contributing records', async () => {
   const t = harness();
+  assert.match(t.html(), /Which supplier deliveries need a follow-up/);
+  await t.click('insight', 'spending');
   assert.match(t.html(), /Test vendor accounts for 100%/);
   await t.click('insight', 'deliveries');
   assert.match(t.html(), /1 of 2 outstanding order lines/);
@@ -41,4 +49,30 @@ test('Business analysis links summary measures to the contributing records', asy
   assert.match(t.html(), /REQ-POTENTIAL/);
   await t.click('overview_scope', 'material');
   assert.doesNotMatch(t.html(), /REQ-NORMAL/);
+});
+
+test('Saving a receipt recalculates priority and reports the change in late lines', async () => {
+  const t = harness();
+  assert.match(t.html(), /Which supplier deliveries need a follow-up/);
+  const received = structuredClone(state);
+  received.orders[0].remaining = 0;
+  await t.savedWorkspace(received);
+  assert.match(t.html(), /Late order lines 1 → 0/);
+  assert.match(t.html(), /Which requests need a decision/);
+  await t.click('insight','spending');
+  await t.click('insight_auto');
+  assert.match(t.html(), /Which requests need a decision/);
+});
+
+test('A confirmed project shortage outranks late orders and opens the matching AI input', async () => {
+  const data = structuredClone(state);
+  data.requests[0].status = 'Pending';
+  const t = harness('manager',data);
+  assert.match(t.html(), /Which requests need a decision/);
+  await t.click('insight_ai','requests');
+  assert.match(t.html(), /<option value="requests" selected>/);
+  await t.click('nav','Today');
+  await t.click('insight','spending');
+  await t.click('insight_ai','quotes');
+  assert.match(t.html(), /<option value="quotes" selected>/);
 });
