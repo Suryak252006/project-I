@@ -2,7 +2,7 @@
 
 **Assessment submission | Snapshot: 1 December 2026**
 
-**Open:** https://labstock-os.vercel.app — deployed application. Sign in using a privately supplied authorized account. The assessment data is confidential; the source repository remains private. An evaluator needs an approved account, not a public database link.
+**Open:** use the private, expiring evaluator link provided separately. It opens the actual assessment dashboard directly, with read-only access and reviewed AI replay; no email/password entry. Staff use https://labstock-os.vercel.app/admin.html. The bare URL cannot disclose confidential data without an authorized session. Do not publish the evaluator link.
 
 **What it does:** Reconciles every master item's book balance, shows book and usable reorder exceptions, proposes vendor-grouped POs considering outstanding supply, structures messages and compares quotes with human review, and manages the request → stock check → approval → issue or procurement → receipt workflow with an audit trail. The Level 5 [one-page roadmap](docs/ROADMAP.md) describes the next three months.
 

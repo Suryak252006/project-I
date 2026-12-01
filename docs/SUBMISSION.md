@@ -1,7 +1,7 @@
 # Submission and walkthrough checklist
 
 ## Submission materials
-- Application: https://labstock-os.vercel.app (private data behind app login; evaluator must receive authorized access).
+- Application: privately supplied expiring evaluator link; opens the real dashboard without a login screen. Staff access: https://labstock-os.vercel.app/admin.html. Do not publish the evaluator link.
 - One-page README: ../README.md. Level 5: ROADMAP.md.
 - Private data issues: Data Exceptions page and separately supplied report; original source unchanged.
 - Exact runtime prompts: ../lib/legacy-prompts.js (reviewed assessment replay), ../lib/extraction.js (live v4). These are actual source prompts; not an invented conversation transcript. Save the actual project chat export privately if requested.
@@ -16,4 +16,4 @@
 4:30–5:00 — Show roadmap, caveats and next actions.
 
 ## Final access gate
-Provide the evaluator a separately authorized account; never share a public URL that exposes the source or business records. Do not post credentials in the repository. Verify role permissions, repeatability, refresh persistence and browser behavior before claiming the full live workflow. Record and share only with the authorized assessment team. No live walkthrough or video is claimed here.
+Provide the evaluator the private read-only link or a separately authorized staff account; never share a public URL that exposes the source or business records. Do not post credentials in the repository. Verify role permissions, repeatability, refresh persistence and browser behavior before claiming the full live workflow. Record and share only with the authorized assessment team. No live walkthrough or video is claimed here.
