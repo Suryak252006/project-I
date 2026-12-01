@@ -1,0 +1,12 @@
+.env*
+!.env.example
+private/
+node_modules/
+.vercel/
+*.xlsx
+*.csv
+
+__pycache__/
+*.pyc
+*Private*Seed*
+*Integration_Manifest*
