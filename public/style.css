@@ -10,3 +10,11 @@
 .role-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px}.role-controls label{display:flex;align-items:center;gap:6px;font-size:12px;margin:0}.role-controls select{width:auto;padding:6px 8px;font-size:13px}.role-controls button{padding:6px 10px;font-size:12px}@media(max-width:700px){.role-controls{justify-content:flex-start;gap:6px}}
 
 .assessment-banner{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;margin-bottom:12px;border:1px solid var(--line);border-radius:7px;background:#f5faf7;color:#305a44;font-size:12px}.assessment-banner strong{font-size:13px}.assessment-banner span{color:#486653}
+
+.bi-panel .toolbar { flex-wrap: wrap; margin-top: 0; }
+.bi-row { border-top: 1px solid var(--line); padding: .65rem 0; }
+.bi-row summary { cursor: pointer; }
+.bi-row summary span { margin-left: .55rem; font-variant-numeric: tabular-nums; }
+.bi-row progress { display: block; width: min(100%, 32rem); height: .45rem; margin-top: .35rem; accent-color: #24734c; }
+.bi-row ul { padding-left: 1.4rem; }
+.bi-panel > button { margin-top: .75rem; }

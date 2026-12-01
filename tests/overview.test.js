@@ -27,3 +27,18 @@ test('Role queues open the matching requests and preserve the clear filter actio
   await stores.click('clear_scope');
   assert.match(stores.html(), /REQ-NORMAL/);
 });
+
+
+test('Business analysis links summary measures to the contributing records', async () => {
+  const t = harness();
+  assert.match(t.html(), /Test vendor accounts for 100%/);
+  await t.click('insight', 'deliveries');
+  assert.match(t.html(), /1 of 2 outstanding order lines/);
+  assert.match(t.html(), /PO-OVERDUE/);
+  assert.doesNotMatch(t.html(), /PO-FUTURE/);
+  await t.click('insight', 'projects');
+  assert.match(t.html(), /1 of 2 active request lines/);
+  assert.match(t.html(), /REQ-POTENTIAL/);
+  await t.click('overview_scope', 'material');
+  assert.doesNotMatch(t.html(), /REQ-NORMAL/);
+});
