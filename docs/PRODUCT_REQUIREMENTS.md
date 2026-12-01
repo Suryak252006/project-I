@@ -2,6 +2,8 @@
 
 **PM decision (assistant acting as product manager, not an external employee review).** Based on the assessment and previously reviewed R&D-led specialty-chemical business model. Proposed controls need NuSynth process-owner validation; no actual internal budget/SOP is assumed.
 
+**Prioritization:** [Assessment scope and acceptance gates](SCOPE.md) take precedence over optional product extensions.
+
 **Objective:** help the lab obtain suitable material on time while avoiding duplicated spend, unsafe or unverified stock issues and manual reconciliation. Keep one simple operational interface, not a new ERP.
 
 | Requirement | Persona | Business outcome | Acceptance IDs / delivery |
