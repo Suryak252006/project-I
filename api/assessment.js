@@ -4,6 +4,8 @@ import {load,cacheFor} from '../lib/backend.js';
 import {act,roles} from '../lib/domain.js';
 import {view} from './workspace.js';
 import {masterFor,keyFor} from '../lib/extraction.js';
+import {model} from '../lib/backend.js';
+import {runDemo} from '../lib/ai-demo.js';
 import {legacyPrompts} from '../lib/legacy-prompts.js';
 const workspace='public-assessment-v1';
 const actorFor=role=>({id:'public-'+role,name:'Assessment '+({scientist:'Scientist',stores:'Stores',purchasing:'Purchasing',manager:'Approver',reviewer:'Reviewer'}[role]),role,workspace_id:workspace,allowed_roles:roles,access:'isolated-assessment'});
@@ -19,6 +21,7 @@ export default async function handler(req,res){res.setHeader('Cache-Control','no
  const b=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!b||JSON.stringify(b).length>350000)return res.status(413).json({error:'Session limit reached. Reset session to continue.'});
  const {state,command:c}=b;if(!validState(state)||!c||typeof c.type!=='string')throw Error('Invalid or full assessment session; reset session');
  if(c.type==='view')return res.status(200).json(payload(state,role));
+ if(c.type==='extract'&&c.demo===true){if(role==='scientist'||role==='stores'&&c.kind!=='requests'||role==='purchasing'&&c.kind!=='quotes')return res.status(403).json({error:'Choose the appropriate role'});if(c.input!==undefined||c.assessment===true)return res.status(400).json({error:'Only fixed fictional demo inputs are allowed'});const enabled=process.env.AI_SYNTHETIC_DEMO_ENABLED==='true'||(process.env.AI_SYNTHETIC_DEMO_ENABLED!=='false'&&process.env.AI_LIVE_ENABLED==='true');return res.status(200).json(await runDemo(c.kind,cacheFor(workspace),model(),enabled))}
  if(c.type==='extract'){if(c.assessment!==true)return res.status(403).json({error:'Live AI is available only in the staff workspace; replay the original assessment batches here.'});if(role==='scientist'||role==='stores'&&c.kind!=='requests'||role==='purchasing'&&c.kind!=='quotes')return res.status(403).json({error:'Choose the appropriate role'});return res.status(200).json(await reviewed(c.kind))}
  if(!allowed.has(c.type))throw Error('Action unavailable in this assessment session');
  if(c.revision!==state.revision)return res.status(409).json({error:'Refresh the session before retrying'});

@@ -15,5 +15,7 @@
 3:00–4:30 — On the isolated public assessment session, demonstrate request, approval, issue, draft PO, separate approval, receipt and stock update; show rejected duplicate and audit. Do not execute test transactions in the real assessment workspace.
 4:30–5:00 — Show roadmap, caveats and next actions.
 
+See [AI evidence walkthrough](AI-EVIDENCE.md) for the fictional live demonstration and repeatability checks. A real provider call is still a separate verification gate.
+
 ## Final access gate
 The public assessment snapshot is enabled after the user's confirmation of permission to share the assessment data. Keep private staff data and credentials protected. Do not post credentials in the repository. Verify role permissions, repeatability, refresh persistence and browser behavior before claiming the full live workflow. Record and share only with the authorized assessment team. No live walkthrough or video is claimed here.
