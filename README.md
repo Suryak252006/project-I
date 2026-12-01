@@ -2,7 +2,7 @@
 
 **Assessment submission | Snapshot: 1 December 2026**
 
-**Open:** https://labstock-os.vercel.app — no-login interactive synthetic demonstration. Switch roles in the header; all demo changes remain isolated to the browser tab and reset on reload. Fixed AI samples demonstrate validation and repeatability without a live provider. Authorized evaluators can use https://labstock-os.vercel.app/?workspace=private with privately supplied credentials for the confidential assessment data. The source repository remains private.
+**Open:** https://labstock-os.vercel.app — deployed application. Sign in using a privately supplied authorized account. The assessment data is confidential; the source repository remains private. An evaluator needs an approved account, not a public database link.
 
 **What it does:** Reconciles every master item's book balance, shows book and usable reorder exceptions, proposes vendor-grouped POs considering outstanding supply, structures messages and compares quotes with human review, and manages the request → stock check → approval → issue or procurement → receipt workflow with an audit trail. The Level 5 [one-page roadmap](docs/ROADMAP.md) describes the next three months.
 
@@ -13,3 +13,5 @@
 **Assumptions and limits:** Book balances follow recorded movements; discrepancies and unverified/expired lots cannot be treated as freely issuable. Historical rates are indicative, 18% GST is used for comparable quotations, and freight/grade/lead time are verified before approval. Original source issues are retained and documented in the private Data Exceptions report. Reviewed v3 extraction results are replayed from a versioned cache; v4 live extraction uses literal source evidence and deterministic conversions. New inputs require an approved provider and human confirmation. The pilot does not reconstruct unavailable historical lot allocations, forecast demand, automate external purchasing, or integrate partner systems. The full historical ledger is not yet loaded into the production workspace.
 
 **AI transparency:** [Assessment prompts](lib/legacy-prompts.js), [live prompts and validation](lib/extraction.js), [AI evidence and recording plan](docs/SUBMISSION.md). No fabricated results; private chat evidence should be submitted only to authorized evaluators.
+
+**Private role selector:** An explicitly authorized manager can switch Scientist, Stores, Purchasing, Approver and Reviewer roles in the header. All actions affect the real workspace; identity and independent approval requirements remain unchanged. No public demonstration endpoint is deployed.

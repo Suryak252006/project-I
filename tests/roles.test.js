@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import handler from '../api/workspace.js';
+test('Private role switching requires explicit manager authorization, preserves identity and blocks self-approval',async()=>{
+ const oldFetch=globalThis.fetch,oldEnv=process.env.WORKSPACE_ROLE_SWITCH_USERS;
+ Object.assign(process.env,{SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'fake-public',SUPABASE_SERVICE_ROLE_KEY:'fake-server',WORKSPACE_ROLE_SWITCH_USERS:'owner,staff'});
+ let user='owner',membership='manager',writes=0;let row={revision:0,data:{asOf:'2026-12-01',projects:['P'],items:[{code:'A',name:'Test item',unit:'box',book:10,held:0,reorder:2,usual:5,rate:1,vendor:'V',chemical:false}],vendors:{V:{name:'Test vendor',min:0,days:2}},requests:[{id:'other',created_by:'other-user',code:'A',qty:1,project:'P',date:'2026-12-02',status:'Pending'}],orders:[],log:[],quotes:[],quote_lines:[]}};
+ globalThis.fetch=async(url,opt={})=>{let u=new URL(url),data=u.pathname==='/auth/v1/user'?{id:user}:u.pathname.endsWith('/lab_members')?[{role:membership,display_name:'Test user',workspace_id:'test'}]:u.pathname.endsWith('/lab_workspace')?[row]:[];if(opt.method==='PATCH'){writes++;let b=JSON.parse(opt.body);row={revision:b.revision,data:b.data};data=[row]}return {ok:true,status:200,json:async()=>data}};
+ async function call(method='GET',role,body={},auth=true){const res={code:0,setHeader(){},status(n){this.code=n;return this},json(x){this.out=x;return this}};await handler({method,headers:{...(auth?{authorization:'Bearer fake'}:{}),...(role?{'x-workspace-role':role}:{})},body},res);return res}
+ try{let v=await call();assert.equal(v.code,200);assert.equal(v.out.actor.role,'manager');assert.equal(v.out.actor.allowed_roles.length,5);v=await call('GET','scientist');assert.equal(v.code,200);assert.equal(v.out.actor.id,'owner');assert.equal(v.out.actor.role,'scientist');assert.equal(v.out.data.requests.length,0);assert.equal(v.out.data.vendors,undefined);
+ let create=await call('POST','scientist',{type:'request',code:'A',qty:1,project:'P',date:'2026-12-02',revision:0});assert.equal(create.code,200);assert.equal(writes,1);const request=row.data.requests.find(x=>x.created_by==='owner');assert(request);assert.equal(row.data.log.at(-1).actor_id,'owner');assert.equal(row.data.log.at(-1).role,'scientist');
+ let self=await call('POST','manager',{type:'approve_request',id:request.id,revision:1});assert.equal(self.code,400);assert.match(self.out.error,/Another person must approve/);assert.equal(writes,1);
+ let approved=await call('POST','manager',{type:'approve_request',id:'other',revision:1});assert.equal(approved.code,200);assert.equal(writes,2);
+ assert.equal((await call('POST','reviewer',{type:'cancel',id:'other',reason:'test',revision:2})).code,403);assert.equal((await call('GET','manager',{},false)).code,401);
+ user='staff';membership='stores';assert.equal((await call('GET','manager')).code,403);assert.deepEqual((await call()).out.actor.allowed_roles,['stores']);
+ user='unlisted';membership='manager';assert.equal((await call('GET','stores')).code,403);assert.deepEqual((await call()).out.actor.allowed_roles,['manager']);assert.equal(writes,2);
+ }finally{globalThis.fetch=oldFetch;if(oldEnv===undefined)delete process.env.WORKSPACE_ROLE_SWITCH_USERS;else process.env.WORKSPACE_ROLE_SWITCH_USERS=oldEnv}
+});
