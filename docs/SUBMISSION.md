@@ -8,6 +8,7 @@
 - Verification: VERIFICATION.md and Vercel build logs; automated checks do not substitute for a human walkthrough.
 
 ## Five-minute screen recording plan (not a recording)
+Follow [scope priorities](SCOPE.md): show Levels 1–4 in order and the Level 5 roadmap, not a tour of every module.
 0:00–0:30 — Open the deployed app, identify role, show the authorized role selector, explain the problem and source date.
 0:30–1:20 — Inventory: all master items, book reorder filter, units, held/verified stock; open a discrepancy and explain how original records were preserved.
 1:20–2:00 — Procurement: grouped vendor recommendations, expected arrival and overdue open orders; explain the quantity and timing rationale.

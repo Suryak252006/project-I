@@ -8,6 +8,8 @@
 
 **How to run:** Node.js 20+; `npm ci && npm run build`. For a local synthetic demonstration, run `node qa/demo-server.mjs` and open http://127.0.0.1:3100. Accounts: manager, stores, scientist, purchasing or reviewer at example.invalid; password `synthetic-only` (local fixture only, never a production credential). Restart to reset. For production configuration use `.env.example` and `supabase/schema.sql` in a private, dedicated workspace; assign invited users through Supabase. Never commit keys or assessment data.
 
+**Scope:** Stores and purchase workflows first; [scope and acceptance priorities](docs/SCOPE.md). Project readiness is a limited preview; company-wide integrations remain in the roadmap.
+
 **Levels:** 1–5 implemented in scope; authenticated production role walkthrough and actual screen recording remain submission checks. Read [verification evidence](docs/VERIFICATION.md) and [walkthrough checklist](docs/SUBMISSION.md).
 
 **Assumptions and limits:** Book balances follow recorded movements; discrepancies and unverified/expired lots cannot be treated as freely issuable. Historical rates are indicative, 18% GST is used for comparable quotations, and freight/grade/lead time are verified before approval. Original source issues are retained and documented in the private Data Exceptions report. Reviewed v3 extraction results are replayed from a versioned cache; v4 live extraction uses literal source evidence and deterministic conversions. New inputs require an approved provider and human confirmation. The pilot does not reconstruct unavailable historical lot allocations, forecast demand, automate external purchasing, or integrate partner systems. The full historical ledger is not yet loaded into the production workspace.
