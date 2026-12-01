@@ -13,6 +13,11 @@ async function reviewed(kind){if(!['requests','quotes'].includes(kind))throw Err
 function validState(state){const d=state?.data;return Number.isSafeInteger(state?.revision)&&state.revision>=0&&state.revision<=1000&&d?.asOf==='2026-12-01'&&Array.isArray(d.items)&&d.items.length<=200&&Array.isArray(d.requests)&&d.requests.length<=250&&Array.isArray(d.orders)&&d.orders.length<=250&&Array.isArray(d.log)&&d.log.length<=500&&d.vendors&&typeof d.vendors==='object'&&!Array.isArray(d.vendors)}
 export default async function handler(req,res){res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');try{
  const role=req.headers?.['x-workspace-role']||'manager';if(!roles.includes(role))return res.status(403).json({error:'Unknown assessment role'});
+ if(req.method==='GET' && req.query?.inbox){
+   const kind=req.query.inbox;
+   if(!['requests','quotes'].includes(kind)||role==='scientist'||role==='stores'&&kind!=='requests'||role==='purchasing'&&kind!=='quotes')return res.status(403).json({error:'Role cannot view this inbox'});
+   return res.status(200).json({runs:[await reviewed(kind)],pending:[]});
+ }
  if(req.method==='GET' && req.query?.material!==undefined){
    const code=String(req.query.material);
    if(!/^(?:[A-Z]{2,6}-[0-9]{3}|unmatched)$/.test(code))return res.status(400).json({error:'Invalid material code'});

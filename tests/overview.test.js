@@ -142,3 +142,10 @@ test('Budget chart renders vendor shares from recommendations and omits an empty
   await empty.click('insight','spending');
   assert.doesNotMatch(empty.html(),/class="budget-ring"/);
 });
+
+test('AI entry renders an automatic inbox without a manual assessment run button',async()=>{
+ const t=harness('stores');
+ await t.click('nav','AI extraction');
+ assert.match(t.html(),/id="savedInbox"/);
+ assert.doesNotMatch(t.html(),/data-action="extract_assessment"/);
+});
