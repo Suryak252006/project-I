@@ -2,7 +2,7 @@
 
 **Assessment submission | Snapshot: 1 December 2026**
 
-**Open:** use the private, expiring evaluator link provided separately. It opens the actual assessment dashboard directly, with read-only access and reviewed AI replay; no email/password entry. Authorized Managers can open a separate short-lived private Manager link with all five roles and normal Supabase Auth session. Staff password sign-in remains at https://labstock-os.vercel.app/admin.html. The bare URL cannot disclose confidential data without an authorized session. Do not publish the evaluator link.
+**Open:** https://labstock-os.vercel.app — actual assessment snapshot, no login. All five roles are selectable; each browser tab owns its isolated operational session. Refresh preserves that session; Reset session restores the baseline. Reviewed AI replay is available; arbitrary live AI input and real operational writes require staff sign-in at https://labstock-os.vercel.app/admin.html. The original private workspace remains protected.
 
 **What it does:** Reconciles every master item's book balance, shows book and usable reorder exceptions, proposes vendor-grouped POs considering outstanding supply, structures messages and compares quotes with human review, and manages the request → stock check → approval → issue or procurement → receipt workflow with an audit trail. The Level 5 [one-page roadmap](docs/ROADMAP.md) describes the next three months.
 
@@ -14,4 +14,4 @@
 
 **AI transparency:** [Assessment prompts](lib/legacy-prompts.js), [live prompts and validation](lib/extraction.js), [AI evidence and recording plan](docs/SUBMISSION.md). No fabricated results; private chat evidence should be submitted only to authorized evaluators.
 
-**Private role selector:** An explicitly authorized manager can switch Scientist, Stores, Purchasing, Approver and Reviewer roles in the header. All actions affect the real workspace; identity and independent approval requirements remain unchanged. No public demonstration endpoint is deployed.
+**Role selector:** Public visitors can switch roles and run workflows against their own snapshot copy. Public persona IDs are distinct to demonstrate separate-person approval; staff retain their actual identity and normal approval rules. The public endpoint never writes to the original or snapshot database.
