@@ -1,0 +1,7 @@
+# Verification before deployment
+- Node syntax and seven automated domain/extraction tests passed. Tests use synthetic fixtures: request approval/issue, reservation, expiry/discrepancy checks, vendor draft and partial receipt, large request, AI cache/price conversion, missing values and cancellation.
+- Browser smoke tests were attempted twice using Chromium/Playwright, but the runtime blocked navigation (ERR_BLOCKED_BY_ADMINISTRATOR). UI not fully verified yet.
+- No Supabase migration, real authentication, live AI API request or Vercel deployment has been executed. Before submission, test with invited role accounts, repeat the same assessment extraction twice and verify the run IDs, check one request/approval/issue and a partial delivery, verify stale revision rejection, and verify non-members cannot access any data. Do not publish confidential seed files.
+
+## Scale revision
+Eleven Node tests now pass, including mocked workspace isolation, configurable project lists, quote save deduplication and cross-batch request deduplication. Generic workbook importer executed twice on a synthetic workbook, verifying stock 7.5 L, duplicate GRN exclusion, and 1 L outstanding; identical workspace output on both runs. Updated seed generator completed with 55 items, 19 request lines and 16 quote lines. The SQL trigger and grants still require verification against a live dedicated Supabase database. The new repository and database are not provisioned yet.

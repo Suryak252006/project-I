@@ -1,0 +1,9 @@
+# Three months: from stores to company intelligence
+
+**Month 1 — trustworthy stores and buying.** Assign a master-data owner, resolve receipt and negative-stock discrepancies, create missing item codes, standardise units, expiry and lot IDs. Connect a shared, access-controlled database to request, receipt, issue and PO approval records. Define scientist, stores, purchase and approver permissions. Establish baseline stock accuracy, overdue POs, request turnaround, and emergency buying rate. Weekly physical checks for critical items.
+
+**Month 2 — connect R&D and logistics.** Link each approved request/issue to project, experiment and cost centre; join orders, goods receipt, vendor invoice and shipment tracking using IDs. Track project material availability, planned demand, purchase commitments, lead-time reliability and material cost. Scientist and stores teams use one shared request queue. AI proposes structured records only; humans resolve uncertainty.
+
+**Month 3 — partner manufacturing and decision support.** Integrate approved project schedules, material requirements, partner purchase/stock confirmations, dispatch and delivery events. Introduce read-only management views of material readiness, supplier reliability and project costs. Pilot demand forecasting and suggested reorder levels with holdout checks against actual usage; keep buying under human approval.
+
+**Risks and controls:** wrong item/grade or expired lot → validation and quarantine; inaccurate master data → owner and reconciliation; duplicate orders → unique transaction IDs and approval controls; delayed partner updates → last-updated timestamp and exception queue; sensitive R&D data → project-level access, audit and restricted exports; automation errors → manual override, backups and rollback. Measure benefits after baseline: fewer stockouts, shorter request-to-issue time, fewer overdue POs, better count accuracy. No promised savings without measured evidence.
