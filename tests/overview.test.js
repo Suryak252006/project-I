@@ -83,10 +83,10 @@ test('A confirmed project shortage outranks late orders and opens the matching A
   assert.match(t.html(), /<option value="quotes" selected>/);
 });
 
-test('Decisions precede metrics and supporting analysis in reading order', () => {
+test('Metrics precede decisions and supporting analysis in reading order', () => {
   const html = harness().html();
-  assert.ok(html.indexOf('Needs attention first') < html.indexOf('Business measures'));
-  assert.ok(html.indexOf('Business measures') < html.indexOf('aria-label="Business analysis"'));
+  assert.ok(html.indexOf('Business measures') < html.indexOf('Needs attention first'));
+  assert.ok(html.indexOf('Needs attention first') < html.indexOf('aria-label="Business analysis"'));
   assert.match(html, /more decision groups/);
 });
 
@@ -129,4 +129,14 @@ test('Quote review shows price basis and reserves saving for Purchasing', async 
     assert.match(t.html(),/₹118 \/ box/);
     assert.equal(t.html().includes('data-action="save_quotes"'),role==='purchasing');
   }
+});
+
+test('Budget chart renders vendor shares from recommendations and omits an empty budget', async () => {
+  const t=harness();
+  await t.click('insight','spending');
+  assert.match(t.html(),/Share of proposed purchases/);
+  assert.match(t.html(),/<strong>100%<\/strong>/);
+  const empty=harness('manager',state,[]);
+  await empty.click('insight','spending');
+  assert.doesNotMatch(empty.html(),/class="budget-ring"/);
 });

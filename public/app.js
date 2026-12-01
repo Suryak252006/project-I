@@ -138,24 +138,43 @@ function aiEntryFromInsight(topic) {
 }
 const insightViews = {spending:'Purchase budget', deliveries:'Late deliveries', projects:'Project demand'};
 
+const vendorColors = ['#176357','#317bb0','#d49835','#89619b','#b66655','#687780'];
+function budgetChart(vendors, total, names) {
+  if (!(total > 0)) return '';
+  const values = vendors.map(([code,lines])=>({label:names[code]?.name || code,value:vendorTotal(lines)}))
+    .filter(row=>row.value>0);
+  if (!values.length) return '';
+  const slices=values.slice(0,5);
+  if(values.length>5) slices.push({label:'Other vendors',value:values.slice(5).reduce((sum,row)=>sum+row.value,0)});
+  let end=0;
+  const stops=slices.map((row,index)=>{
+    const start=end;
+    end+=100*row.value/total;
+    return vendorColors[index]+' '+start+'% '+(index===slices.length-1?100:end)+'%';
+  });
+  return `<figure class="budget-chart"><figcaption>Share of proposed purchases</figcaption>
+    <div class="budget-plot"><div class="budget-ring" aria-hidden="true" style="background:conic-gradient(${stops.join(',')})"><strong>${money(total)}</strong></div>
+    <ul>${slices.map((row,index)=>`<li><i aria-hidden="true" style="background:${vendorColors[index]}"></i><span>${e(row.label)}</span><strong>${f(Math.round(1000*row.value/total)/10)}%</strong></li>`).join('')}</ul></div></figure>`;
+}
 function insightRow(label, value, share, evidence) {
-  return `<details class="bi-row"><summary><strong>${e(label)}</strong> <span>${e(value)}</span>
-    <progress max="100" value="${Math.min(100,Math.max(0,share))}" aria-label="${e(label)} relative size"></progress></summary>
+  const bar=share==null?'':`<span class="analysis-bar" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,share))}%"></i></span>`;
+  return `<details class="bi-row"><summary><strong>${e(label)}</strong> <span>${e(value)}</span>${bar}</summary>
     <ul>${evidence.map(line=>`<li>${e(line)}</li>`).join('')}</ul></details>`;
 }
 
 function businessInsights(d, a) {
   const topic = insightView || suggestedTopic(d);
-  let title, summary, entries, action;
+  let title, summary, entries, action, chart='';
   if (topic === 'spending') {
     const vendors = Object.entries(d.groups).sort((left,right)=>vendorTotal(right[1])-vendorTotal(left[1]));
     title = 'Where would the purchase budget go?';
     summary = vendors.length && d.proposed > 0
       ? `${a.vendors[vendors[0][0]]?.name || vendors[0][0]} accounts for ${Math.round(100*vendorTotal(vendors[0][1])/d.proposed)}% of estimated purchases. Check its quantities and terms before approving.`
       : 'There is no positive estimated purchase value in this snapshot.';
+    chart = budgetChart(vendors,d.proposed,a.vendors);
     entries = vendors.map(([code,lines])=>{
       const amount = vendorTotal(lines);
-      return insightRow(a.vendors[code]?.name || code, money(amount), d.proposed ? 100*amount/d.proposed : 0,
+      return insightRow(a.vendors[code]?.name || code, money(amount), null,
         lines.map(line=>`${name(line.code)} · ${f(line.qty)} ${item(line.code)?.unit || ''} × ${money(line.rate)} before GST and freight`));
     });
     action = scopeButton('Review purchase recommendations','proposed');
@@ -184,14 +203,15 @@ function businessInsights(d, a) {
     }
     const reviewCount = rows=>rows.filter(needsMaterialDecision).length;
     summary = `${reviewCount(d.rows)} of ${d.rows.length} active request lines need clarification, stock verification or a shortage decision.`;
+    const maxReview=Math.max(1,...[...groups.values()].map(reviewCount));
     entries = [...groups].sort((left,right)=>reviewCount(right[1])-reviewCount(left[1])).map(([project,rows])=>
-      insightRow(project,`${reviewCount(rows)} of ${rows.length} need review`,100*reviewCount(rows)/rows.length,
+      insightRow(project,`${reviewCount(rows)} of ${rows.length} need review`,100*reviewCount(rows)/maxReview,
         rows.map(row=>`${row.request.id} · ${name(row.request.code)} · ${row.state} · ${row.next}`)));
     action = scopeButton('Review affected requests','material');
   }
   return `<section class="panel bi-panel" aria-label="Business analysis"><div class="toolbar" aria-label="Analysis topic">
     ${Object.entries(insightViews).map(([key,label])=>`<button data-action="insight" data-id="${key}" aria-pressed="${key===topic}" class="${key===topic?'primary':''}">${label}</button>`).join('')}
-    </div><h2>${e(title)}</h2><p>${e(summary)}</p>${entries.join('')}${entries.length?action:''} ${aiEntryFromInsight(topic)}${insightView ? btn('Show highest priority','insight_auto') : ''}</section>`;
+    </div><h2>${e(title)}</h2><p>${e(summary)}</p>${chart}${entries.join('')}${entries.length?action:''} ${aiEntryFromInsight(topic)}${insightView ? btn('Show highest priority','insight_auto') : ''}</section>`;
 }
 
 function businessHome(){if(can('scientist'))return home();const d=decision(),a=s(),confirmed=d.rows.filter(x=>x.deadlineRisk),potential=d.rows.filter(x=>x.potentialRisk&&!x.deadlineRisk),clarify=d.rows.filter(needsClarification),material=d.rows.filter(needsMaterialDecision),blocked=Object.values(d.positions).filter(p=>p.blocked),safety=safetyItems(a,d),minimum=vendorExceptions(a,d),pack=d.recs.filter(l=>l.pack_check),rows=[];
@@ -207,11 +227,11 @@ function businessHome(){if(can('scientist'))return home();const d=decision(),a=s
  const visibleCount=Math.max(1,rows.filter(row=>row.priority==='Critical').length);
  const otherDecisions=rows.slice(visibleCount);
  return `<div class="overview-page"><h1>Business intelligence</h1>${impactSummary()}
+ <section class="overview-summary"><h2>Business measures</h2><div class="metrics overview-metrics">${kpi(d.projects.filter(p=>p.shortages).length,'Projects at material risk',d.projects.filter(p=>p.shortages).map(p=>p.project).join(', ')||'Confirmed active demand only','Project Readiness')}${scopeMetric('Proposed purchase exposure',money(d.proposed),`${d.recs.length} lines · ${Object.keys(d.groups).length} vendors · ex-GST estimates`,'proposed','View records')}${kpi(money(d.verifiedValue),'Eligible inventory estimate',`Ledger consumables / verified chemical lots; provisional ${money(d.provisionalValue)} · disputed ${money(d.disputedValue)}`,'Stock')}${kpi(money(d.estimatedExpiredValue),'Estimated expiry exposure',`Verified ${money(d.expiredKnownValue)} · held value ${money(d.heldValue)}; legacy lots may be unknown`,'Safety & Expiry')}${scopeMetric('Overdue POs',d.overdue.length,`${money(d.overdueValue)} outstanding`,'overdue','View records')}${kpi(d.rows.length,'Requests awaiting action',`${d.rows.filter(x=>['Clarification','Potential shortage — confirm demand','Confirm overdue demand'].includes(x.state)).length} need clarification`,'Requests')}</div></section>
  <section class="panel priority-decisions" aria-label="Priority decisions"><div class="sectionhead"><h2>Needs attention first</h2></div>
  ${rows.length?rows.slice(0,visibleCount).map(decisionRow).join(''):'<p>No priority exceptions in the current snapshot. Continue routine verification and monitoring.</p>'}
  ${otherDecisions.length?`<details class="other-decisions"><summary>See ${otherDecisions.length} more decision groups</summary>${otherDecisions.map(decisionRow).join('')}</details>`:''}
  ${can('manager') ? '<div class="toolbar">'+requestQueueButtons(d.rows,['approve'])+'</div>' : ''}</section>
- <section class="overview-summary"><h2>Business measures</h2><div class="metrics overview-metrics">${kpi(d.projects.filter(p=>p.shortages).length,'Projects at material risk',d.projects.filter(p=>p.shortages).map(p=>p.project).join(', ')||'Confirmed active demand only','Project Readiness')}${scopeMetric('Proposed purchase exposure',money(d.proposed),`${d.recs.length} lines · ${Object.keys(d.groups).length} vendors · ex-GST estimates`,'proposed','View records')}${kpi(money(d.verifiedValue),'Eligible inventory estimate',`Ledger consumables / verified chemical lots; provisional ${money(d.provisionalValue)} · disputed ${money(d.disputedValue)}`,'Stock')}${kpi(money(d.estimatedExpiredValue),'Estimated expiry exposure',`Verified ${money(d.expiredKnownValue)} · held value ${money(d.heldValue)}; legacy lots may be unknown`,'Safety & Expiry')}${scopeMetric('Overdue POs',d.overdue.length,`${money(d.overdueValue)} outstanding`,'overdue','View records')}${kpi(d.rows.length,'Requests awaiting action',`${d.rows.filter(x=>['Clarification','Potential shortage — confirm demand','Confirm overdue demand'].includes(x.state)).length} need clarification`,'Requests')}</div></section>
  ${businessInsights(d,a)}</div>`;
 }
 function materialDeadlines(d){return `<div class="panel"><h2>Material request deadlines</h2>${recordSearch('Search deadline, project or material')}${table(['Needed by','Material / project','Supply status','Next action'],d.rows.filter(x=>x.request.date).sort((a,b)=>a.request.date.localeCompare(b.request.date)).map(x=>[e(x.request.date),e(name(x.request.code))+' / '+e(x.request.project||'Unknown'),e(x.state),e(x.next)+' '+jump('Requests','Review request',x.request.id)]))}</div>`;}
