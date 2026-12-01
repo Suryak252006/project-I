@@ -88,6 +88,8 @@ test('Metrics precede decisions and supporting analysis in reading order', () =>
   assert.ok(html.indexOf('Business measures') < html.indexOf('Needs attention first'));
   assert.ok(html.indexOf('Needs attention first') < html.indexOf('aria-label="Business analysis"'));
   assert.match(html, /more decision groups/);
+  assert.match(html, /class="panel priority-decisions"[\s\S]*?class="topic-boxes"[\s\S]*?<\/section><\/section>/);
+  assert.equal((html.match(/class="topic-box"/g)||[]).length,3);
 });
 
 test('Desktop and mobile navigation offer the same destinations for each role', async () => {

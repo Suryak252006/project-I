@@ -209,8 +209,9 @@ function businessInsights(d, a) {
         rows.map(row=>`${row.request.id} · ${name(row.request.code)} · ${row.state} · ${row.next}`)));
     action = scopeButton('Review affected requests','material');
   }
-  return `<section class="panel bi-panel" aria-label="Business analysis"><div class="toolbar" aria-label="Analysis topic">
-    ${Object.entries(insightViews).map(([key,label])=>`<button data-action="insight" data-id="${key}" aria-pressed="${key===topic}" class="${key===topic?'primary':''}">${label}</button>`).join('')}
+  const topicValues = {spending:money(d.proposed), deliveries:d.overdue.length+' late', projects:d.rows.filter(needsMaterialDecision).length+' to review'};
+  return `<section class="bi-panel decision-analysis" aria-label="Business analysis"><div class="topic-boxes" role="group" aria-label="Analysis topic">
+    ${Object.entries(insightViews).map(([key,label])=>`<button data-action="insight" data-id="${key}" aria-pressed="${key===topic}" class="topic-box"><span>${e(label)}</span><strong>${e(topicValues[key])}</strong></button>`).join('')}
     </div><h2>${e(title)}</h2><p>${e(summary)}</p>${chart}${entries.join('')}${entries.length?action:''} ${aiEntryFromInsight(topic)}${insightView ? btn('Show highest priority','insight_auto') : ''}</section>`;
 }
 
@@ -231,8 +232,8 @@ function businessHome(){if(can('scientist'))return home();const d=decision(),a=s
  <section class="panel priority-decisions" aria-label="Priority decisions"><div class="sectionhead"><h2>Needs attention first</h2></div>
  ${rows.length?rows.slice(0,visibleCount).map(decisionRow).join(''):'<p>No priority exceptions in the current snapshot. Continue routine verification and monitoring.</p>'}
  ${otherDecisions.length?`<details class="other-decisions"><summary>See ${otherDecisions.length} more decision groups</summary>${otherDecisions.map(decisionRow).join('')}</details>`:''}
- ${can('manager') ? '<div class="toolbar">'+requestQueueButtons(d.rows,['approve'])+'</div>' : ''}</section>
- ${businessInsights(d,a)}</div>`;
+ ${can('manager') ? '<div class="toolbar">'+requestQueueButtons(d.rows,['approve'])+'</div>' : ''}
+ ${businessInsights(d,a)}</section></div>`;
 }
 function materialDeadlines(d){return `<div class="panel"><h2>Material request deadlines</h2>${recordSearch('Search deadline, project or material')}${table(['Needed by','Material / project','Supply status','Next action'],d.rows.filter(x=>x.request.date).sort((a,b)=>a.request.date.localeCompare(b.request.date)).map(x=>[e(x.request.date),e(name(x.request.code))+' / '+e(x.request.project||'Unknown'),e(x.state),e(x.next)+' '+jump('Requests','Review request',x.request.id)]))}</div>`;}
 function inventorySummary(d){const a=s(),health=[['Above reorder',a.items.filter(i=>d.positions[i.code].usable>i.reorder).length],['At reorder',a.items.filter(i=>Math.abs(d.positions[i.code].usable-i.reorder)<1e-8).length],['Below reorder',a.items.filter(i=>d.positions[i.code].usable<i.reorder).length],['Zero usable',a.items.filter(i=>d.positions[i.code].usable===0).length],['Disputed / blocked',Object.values(d.positions).filter(p=>p.blocked).length]];return `<div class="split"><div class="panel"><h2>Eligible inventory estimate</h2><p>Ledger consumables and verified chemical lots; not an accounting valuation.</p>${[['Eligible',d.verifiedValue],['Provisional (unverified)',d.provisionalValue],['Disputed',d.disputedValue]].map(([k,v])=>`<div class="healthrow"><span>${e(k)}</span><strong>${money(v)}</strong></div>`).join('')}</div><div class="panel"><h2>Inventory health</h2><p>Zero and disputed overlap with reorder categories.</p>${health.map(([k,v])=>`<div class="healthrow"><span>${e(k)}</span><strong>${v}</strong></div>`).join('')}</div></div>`;}

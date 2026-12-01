@@ -133,3 +133,16 @@ button:focus-visible,summary:focus-visible,a:focus-visible,select:focus-visible 
 .budget-plot li i { width:10px; height:10px; border-radius:50%; }
 .bi-row summary .analysis-bar { display:block; width:min(100%,38rem); height:8px; border-radius:4px; margin:6px 0 0; overflow:hidden; background:#e8efed; }
 .analysis-bar i { display:block; height:100%; border-radius:inherit; background:var(--accent); }
+
+.decision-analysis { margin-top:16px; border-top:1px solid var(--line); padding-top:16px; }
+.topic-boxes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-bottom:18px; }
+.topic-boxes .topic-box { display:grid; gap:5px; align-content:start; text-align:left; padding:12px; border:1px solid var(--line); border-radius:8px; background:#f7f9f8; }
+.topic-box span { font-size:13px; }
+.topic-box strong { font-size:clamp(14px,1.4vw,20px); font-variant-numeric:tabular-nums; }
+.topic-box[aria-pressed="true"] { background:#e3f1eb; color:#13493d; border-color:#196052; box-shadow:inset 0 -3px #196052; }
+.topic-box:hover { border-color:#638b7e; }
+@media (max-width:480px) {
+  .topic-boxes { gap:5px; }
+  .topic-boxes .topic-box { padding:9px 5px; }
+  .topic-box span { font-size:12px; }
+}
