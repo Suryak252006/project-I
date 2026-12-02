@@ -25,6 +25,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Build and test
         run: npm run build
+      - name: Check workbook reconciliation using synthetic workbooks
+        run: |
+          python3 -m venv /tmp/labstock-import
+          /tmp/labstock-import/bin/pip install openpyxl==3.1.5
+          /tmp/labstock-import/bin/python qa/import_tests.py
       - name: Verify synthetic HTTP workflows
         run: |
           set -euo pipefail

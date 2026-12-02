@@ -13,3 +13,10 @@ test('RC4-010 high value approval threshold configurable, no invented threshold'
 test('RC4-011 held exposure not treated as confirmed accounting loss',()=>{let s=base();s.items[0].held=5;s.items[0].lots[0].held=true;s.items[0].lots[0].expiry='2026-11-01';let d=overview(s);assert.equal(d.verifiedValue,500);assert.equal(d.heldValue,500);assert.equal(d.expiredKnownValue,500)});
 test('RC4-012 reject request with reason, no stock movement',()=>{let s=request(base(),2);let cmd={type:'reject_request',id:s.requests[0].id,reason:'Not required'};assert.throws(()=>act(s,actor('stores'),cmd));s=act(s,actor('manager'),cmd);assert.equal(s.requests[0].status,'Rejected');assert.equal(s.items[0].book,10);assert.equal(s.log.at(-1).role,'manager')});
 
+test('Cover falls when additional stock is issued and disputed balances have no cover',async()=>{
+ const {consumptionCover}=await import('../public/intelligence.js');
+ const s=base(),i=s.items[0];i.issues=122;
+ assert.equal(consumptionCover(s,i,{free:10,blocked:false}),15);
+ i.issues+=1;assert.ok(consumptionCover(s,i,{free:9,blocked:false})<14);
+ assert.equal(consumptionCover(s,i,{free:0,blocked:true}),null);
+});
