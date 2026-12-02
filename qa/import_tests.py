@@ -39,3 +39,11 @@ def conflicting():
  s,a,f=run([txn(tid='T2',qty=4),txn(tid='T2',qty=8)]);check(s['items'][0]['discrepancy'],'Conflicting same transaction ID excluded without marking item discrepancy');return 'Conflicting duplicate marked for verification'
 for args in [('DATA-001','Density conversion from kg to stock litre','4 kg at 0.8 = 5 L','Mixed source units','Keep master density and row audit',density),('DATA-002','Duplicate GRN with different transaction ID','Count physical receipt once and flag duplicate','Duplicate ledger receipt','Retain duplicate exclusion',dup),('DATA-003','Missing code with confirmed alias','Resolve alias and convert 500 mL to 0.5 L','Free-text item name','Maintain approved aliases',alias),('DATA-004','Transaction after cutoff','Do not include future movement','Assessment cutoff','Preserve as-of filter',cutoff),('DATA-005','Unknown material','Exclude from master totals and flag','Unregistered item','Review and add master record',unknown),('DATA-006','PO and ledger mismatch','Retain ledger value and mark discrepancy','Conflicting records','Reconcile with physical count',mismatch),('DATA-007','Repeat import on same workbook','Identical output and flags','Deterministic importer','Keep versioned import logic',repeat),('DATA-008','Same transaction ID, conflicting quantities','Flag item discrepancy instead of blindly treating as exact duplicate','Importer deduplicates by ID before comparing payload','Compare duplicate payloads; quarantine conflicts',conflicting)]:test(*args)
 (root/'import_results.json').write_text(json.dumps(results,indent=2,ensure_ascii=False));print([(r['id'],r['status'],r['actual']) for r in results])
+
+
+s,_,flags=run([txn(date='2026-05-31'),txn(tid='T3',date='2026-12-01')])
+check(s['items'][0]['book']==10 and sum(x['reason']=='Outside assessment ledger window' for x in flags)==2,'Assessment boundary dates leaked into stock')
+s,_,flags=run([txn(qty=4,unit='L')],po=[['PO-1','2026-10-28','Synthetic Vendor','A','Synthetic solvent',10,'L',100,'2026-12-04',2,'Open','GRN-1']])
+check(s['orders'][0]['remaining']==6 and s['items'][0]['discrepancy'],'Linked GRN must reduce incoming and flag register difference')
+check(all(r['status']=='PASS' for r in results),'Importer regression failed')
+print('Assessment date window and partial GRN checks passed.')

@@ -26,8 +26,9 @@ def convert(q,source,i):
     if source==dest: return q
     if (source,dest) in [('g','kg'),('mL','L')]: return q/1000
     if (source,dest) in [('kg','g'),('L','mL')]: return q*1000
-    if (source,dest)==('kg','L') and i['density']: return q/i['density']
-    if (source,dest)==('L','kg') and i['density']: return q*i['density']
+    mass={'kg':1,'g':.001};volume={'L':1,'mL':.001}
+    if source in mass and dest in volume and i['density']: return q*mass[source]/i['density']/volume[dest]
+    if source in volume and dest in mass and i['density']: return q*volume[source]*i['density']/mass[dest]
     raise ValueError(f'Unsupported conversion {source} -> {dest}')
 def build(path,cut,projects,aliases):
     wb=load_workbook(path,read_only=True,data_only=True)
@@ -44,8 +45,12 @@ def build(path,cut,projects,aliases):
         assert all(items[c][k]>=0 for k in ('reorder','usual','rate')) and (items[c]['density'] is None or items[c]['density']>0)
         observed[norm(r[1])].add(c)
     ledger=rows('Stock Ledger')
+    canonical={name:set(codes) for name,codes in observed.items()}
     for r in ledger:
-        if r[3] in items: observed[norm(r[4])].add(r[3])
+        # Recover historical shorthand only when coded rows agree and the name
+        # does not contradict a known master name or an approved mapping.
+        if r[3] in items and norm(r[4]) and norm(r[4]) not in canonical:
+            observed[norm(r[4])].add(r[3])
     for alias,code in aliases.items():
         assert code in items,f'Invalid alias target {code}'; observed[norm(alias)].add(code)
     def mark(i,msg):
@@ -62,6 +67,7 @@ def build(path,cut,projects,aliases):
         c0=c; i=None; v=None; issues=[]; included=False
         try:
             if date(d)>cut: raise ValueError('After cutoff')
+            if cut==dt.date(2026,12,1) and not dt.date(2026,6,1)<=date(d)<cut: raise ValueError('Outside assessment ledger window')
             if tid in conflicts:
                 i=items.get(c) or (items.get(next(iter(observed[norm(name)]))) if len(observed[norm(name)])==1 else None)
                 mark(i,'Conflicting transaction ID; quarantine all versions')
@@ -74,6 +80,9 @@ def build(path,cut,projects,aliases):
                 c=next(iter(matches)); issues.append('Recovered item code')
             i=items.get(c)
             if not i: raise ValueError('Item code absent from master')
+            named=canonical.get(norm(name))
+            if named and c not in named: raise ValueError('Item name conflicts with master code')
+            if norm(name)!=norm(i['name']): issues.append('Noncanonical item name; verify against master')
             if t not in KINDS: raise ValueError('Unknown transaction type')
             v=convert(q,u,i)
             if t!='ADJUST' and v<=0: raise ValueError('Non-positive movement')
@@ -113,7 +122,7 @@ def build(path,cut,projects,aliases):
             po_history.append({'id':str(po),'code':c,'vendor':by_vendor.get(norm(vendor)), 'date':date(d).isoformat(),'expected':date(eta).isoformat(),'qty':qty,'received':received_qty,'rate':number(rate)*number(q)/qty,'status':str(status),'reference':str(ref or '')})
             if norm(status) in ('closed','cancelled','canceled'): continue
             if norm(status) not in ('open','partially received','ordered'): raise ValueError('Unknown PO status')
-            pending=qty-received_qty
+            pending=max(0,qty-max(received_qty,receipts.get(k,0)))
             if pending>0: orders.append({'id':f'{po}:{c}','external_ref':str(po),'code':c,'qty':qty,'remaining':pending,'rate':number(rate)*number(q)/qty,'vendor':by_vendor[norm(vendor)],'date':date(eta).isoformat(),'original_date':date(eta).isoformat(),'status':'Ordered'})
         except (ValueError,TypeError,KeyError,ZeroDivisionError) as ex: event(r,str(ex)); mark(items.get(c),'Verify purchase register')
     for c,i in items.items():
@@ -149,3 +158,4 @@ def main():
     (out/'seed.sql').write_text(f"-- PRIVATE: review before running. No existing workspace overwritten.\ninsert into public.lab_workspace(id,data) values ('{a.workspace}','{value}'::jsonb);\n")
     print(f'{len(state["items"])} items, {len(audit)} transactions, {len(flags)} review flags. Private outputs: {out}')
 if __name__=='__main__':main()
+
