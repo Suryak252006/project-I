@@ -6,6 +6,12 @@
 
 **What it does:** Reconciles every master item's book balance, shows book and usable reorder exceptions, proposes vendor-grouped POs considering outstanding supply, structures messages and compares quotes with human review, and manages the request → stock check → approval → issue or procurement → receipt workflow with an audit trail. The Level 5 [one-page roadmap](docs/ROADMAP.md) describes the next three months.
 
+**Three decisions in the 1 December review**
+ 
+- **Chase** the overdue 50 L acetone balance on PO-26-067 before committing cash to another order. Record the supplier’s revised date.
+- **Hold** the 65 g Pd/C balance. Usable stock is zero. Check the scientist’s deadline against incoming supply before promising an issue.
+- **Count** DCM. GRN-0019 records 500 L against 50 L on PO-26-019. At ₹112/L, the 450 L difference represents ₹50,400 of disputed inventory. The PO-supported estimate is 29.5 L. Stores records a physical lot count and an independent approver releases the adjustment.
+
 **How to run:** Node.js 20+; `npm ci && npm run build`. For a local synthetic demonstration, run `node qa/demo-server.mjs` and open http://127.0.0.1:3100. Accounts: manager, stores, scientist, purchasing or reviewer at example.invalid; password `synthetic-only` (local fixture only, never a production credential). Restart to reset. For production configuration use `.env.example` and `supabase/schema.sql` in a private, dedicated workspace; assign invited users through Supabase. Never commit keys or assessment data.
 
 **Levels:** 1–5 implemented in scope; authenticated production role walkthrough and actual screen recording remain submission checks. Read [verification evidence](docs/VERIFICATION.md) and [walkthrough checklist](docs/SUBMISSION.md).

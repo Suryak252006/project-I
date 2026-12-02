@@ -39,3 +39,33 @@ test('A single DCM request uses master identity, density and assessment Friday',
  const [r]=validate('requests',{lines:[raw]},[msg],{items:[item],as_of:'2026-12-01'}).lines;
  assert.equal(r.item_code,'A');assert.equal(r.quantity,5);assert.equal(r.needed_by,'2026-12-04');assert.deepEqual(r.review,[]);
 });
+test('Restricted issue needs independent approval and a documented release',async()=>{
+ let s=state();s.data.items[0].name='Palladium on carbon 10%';
+ s=await post(s,'scientist',{type:'request',project:'RD-101',code:'A',qty:1,date:'2026-12-03'});
+ const id=s.data.requests[0].id;
+ s=await post(s,'manager',{type:'approve_request',id});
+ const cmd={type:'issue',id,qty:1,lot:'early',verified:true};
+ await assert.rejects(post(s,'stores',cmd),/release reference/);
+ const sameActor=structuredClone(s);sameActor.data.requests[0].approved_by='public-stores';
+ await assert.rejects(post(sameActor,'stores',{...cmd,safety_reference:'QC-17'}),/Independent approver/);
+ s=await post(s,'stores',{...cmd,safety_reference:'QC-17'});
+ assert.equal(s.data.log.at(-1).details.safety_reference,'QC-17');
+});
+test('Live walkthrough clarifies bottle size, reconciles count and approves a new master',async()=>{
+ let s=state();s.data.items[0].name='Tetrahydrofuran';s.data.items.push({...structuredClone(item),code:'SIL',name:'Silica gel',unit:'kg',book:-3,discrepancy:true,adjustment:0});s.data.requests=[{id:'review1',status:'Review',msg:'one bottle THF'}];
+ s=await post(s,'stores',{type:'review',id:'review1',qty:2.5,code:'A',date:'2026-12-03',project:'RD-103',reason:'Scientist confirmed item and 2.5 L pack'});
+ assert.equal(s.data.requests[0].qty,2.5);
+
+ s=await post(s,'stores',{type:'count',code:'SIL',qty:20.4,held:0,lots:[{id:'checked',qty:20.4,held:false,expiry:'2027-06-01'}],reason:'Physical count following 26 vs 2.6 discrepancy',verified:true});
+ assert.equal(s.data.items[1].book,-3);
+ s=await post(s,'manager',{type:'approve_count',code:'SIL',reason:'Confirmed count record'});assert.equal(s.data.items[1].book,20.4);
+ s=await post(s,'stores',{type:'create_item',code:'NEW-001',name:'Celite',unit:'kg',reason:'Confirmed uncatalogued request'});
+ s=await post(s,'manager',{type:'approve_item',id:s.data.item_proposals[0].id,vendor:'V',rate:10,usual:5,reorder:0,confirmed:true,reason:'Reviewed master'});
+ assert.equal(s.data.items.at(-1).book,0);
+});
+test('Ambiguous next weekday stays open while a source project variant resolves',()=>{
+ const src={id:'a',text:'1 L DCM for R&D-101 next Thursday'};
+ const row={source_id:'a',line:1,action:'request',raw_quantity:1,raw_unit:'L',quantity_evidence:'1 L',needed_by:'2026-12-03'};
+ const [r]=validate('requests',{lines:[row]},[src],{items:[item],as_of:'2026-12-01'}).lines;
+ assert.equal(r.project,'RD-101');assert.equal(r.needed_by,null);assert.match(r.review.join(' '),/Ambiguous weekday/);
+});
