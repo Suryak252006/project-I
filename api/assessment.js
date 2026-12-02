@@ -1,11 +1,12 @@
 // Public assessment snapshot only: approved actual assessment records, no shared writes.
 // The fixed snapshot ID is server-owned; a visitor cannot select a private workspace or cache.
+import {gunzipSync} from 'node:zlib';
 import {load,cacheFor} from '../lib/backend.js';
 import {act,roles} from '../lib/domain.js';
 import {view} from './workspace.js';
 import {masterFor,keyFor} from '../lib/extraction.js';
 import {legacyPrompts} from '../lib/legacy-prompts.js';
-const workspace='public-assessment-v1';
+const workspace='public-assessment-workbook-v2';
 const actorFor=role=>({id:'public-'+role,name:'Assessment '+({scientist:'Scientist',stores:'Stores',purchasing:'Purchasing',manager:'Approver',reviewer:'Reviewer'}[role]),role,workspace_id:workspace,allowed_roles:roles,access:'isolated-assessment'});
 const allowed=new Set(['request','review','resolve_cancellation','cancel','approve_request','reject_request','purchase_needed','issue','return','count','approve_count','reject_count','resolve_reservations','create_item','approve_item','amend_draft','draft','approve_order','place_order','cancel_order','receive','follow_up','import_requests','save_quotes']);
 const payload=(state,role)=>({...view(state,actorFor(role)),publicState:state});
@@ -13,6 +14,13 @@ async function reviewed(kind){if(!['requests','quotes'].includes(kind))throw Err
 function validState(state){const d=state?.data;return Number.isSafeInteger(state?.revision)&&state.revision>=0&&state.revision<=1000&&d?.asOf==='2026-12-01'&&Array.isArray(d.items)&&d.items.length<=200&&Array.isArray(d.requests)&&d.requests.length<=250&&Array.isArray(d.orders)&&d.orders.length<=250&&Array.isArray(d.log)&&d.log.length<=500&&d.vendors&&typeof d.vendors==='object'&&!Array.isArray(d.vendors)}
 export default async function handler(req,res){res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');try{
  const role=req.headers?.['x-workspace-role']||'manager';if(!roles.includes(role))return res.status(403).json({error:'Unknown assessment role'});
+ if(req.method==='GET' && req.query?.download==='ledger'){
+   const {data}=await load('public-workbook-audit-v2');
+   const csv=gunzipSync(Buffer.from(data.gzip_base64,'base64'));
+   res.setHeader('Content-Type','text/csv; charset=utf-8');
+   res.setHeader('Content-Disposition','attachment; filename="nusynth-ledger-audit.csv"');
+   return res.status(200).end(csv);
+ }
  if(req.method==='GET' && req.query?.inbox){
    const kind=req.query.inbox;
    if(!['requests','quotes'].includes(kind)||role==='scientist'||role==='stores'&&kind!=='requests'||role==='purchasing'&&kind!=='quotes')return res.status(403).json({error:'Role cannot view this inbox'});
